@@ -1,0 +1,13 @@
+CAI DAT (Windows + Chrome)
+1. Giải nén file zip ra một thư mục cố định (đừng xóa thư mục này sau khi cài).
+2. Mở chrome://extensions, bật "Chế độ dành cho nhà phát triển" (góc phải trên).
+3. Bấm "Tải tiện ích đã giải nén", chọn thư mục captcha-ocr.
+4. Tải lại (F5) trang tra cứu hóa đơn.
+
+DÙNG LẦN ĐẦU
+1. Bấm icon tiện ích > "Chọn khung captcha" > kéo chuột quanh mã, sát chữ, không lấy nút làm mới.
+2. Bấm icon > "Chọn ô điền mã" > bấm vào ô Mã kiểm tra.
+3. Tick "Tự giải khi captcha đổi" nếu muốn tự chạy.
+
+SAU ĐÓ
+Alt+Shift+C để giải. Đọc sai thì bấm nút làm mới captcha.
