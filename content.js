@@ -24,50 +24,91 @@
     return parts.join(' > ');
   }
 
-  function overlay(hint) {
-    const o = document.createElement('div');
-    o.style.cssText = 'position:fixed;inset:0;z-index:2147483646;cursor:crosshair;background:rgba(0,0,0,.15)';
-    const box = document.createElement('div');
-    box.style.cssText = 'position:fixed;border:2px solid #e00;pointer-events:none;display:none';
-    o.append(box);
-    document.body.append(o);
-    toast(hint + ' (Esc để hủy)', 0);
-    const close = () => { o.remove(); document.getElementById('__cap_toast')?.remove(); removeEventListener('keydown', esc, true); };
+  // Thiết lập một lèo: ảnh captcha -> ô nhập mã -> nút tìm
+  let inSetup = false;
+  function setup() {
+    if (inSetup) return;
+    inSetup = true;
+    document.getElementById('__cap_toast')?.remove();
+    const make = (tag, css, text = '') => {
+      const el = document.createElement(tag);
+      el.style.cssText = css; el.textContent = text;
+      return el;
+    };
+    const layer = make('div', 'position:fixed;inset:0;z-index:2147483645;cursor:crosshair;background:rgba(0,0,0,.12);touch-action:none');
+    const mark = make('div', 'position:fixed;z-index:2147483646;pointer-events:none;display:none;border:2px solid #1a73e8;background:rgba(26,115,232,.12);border-radius:4px');
+    const bar = make('div', 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;display:flex;gap:10px;align-items:center;white-space:nowrap;background:#222;color:#fff;padding:10px 14px;border-radius:8px;font:14px sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3)');
+    const label = make('span', '');
+    const button = text => make('button', 'all:unset;cursor:pointer;padding:4px 10px;border:1px solid #777;border-radius:5px', text);
+    const back = button('Quay lại'), skip = button('Bỏ qua'), cancel = button('Hủy (Esc)');
+    bar.append(label, back, skip, cancel);
+    document.body.append(layer, mark, bar);
+
+    const steps = ['Bấm vào ảnh captcha (hoặc kéo khung quanh mã)', 'Bấm vào ô nhập mã captcha', 'Bấm vào nút Tìm hóa đơn'];
+    const picked = {};
+    let step = 0, start = null, dragged = null;
+
+    const show = (warn) => {
+      label.textContent = `Bước ${step + 1}/3: ${warn || steps[step]}`;
+      back.style.display = step ? '' : 'none';
+      skip.style.display = step === 2 ? '' : 'none';
+      mark.style.display = 'none';
+    };
+    const place = r => Object.assign(mark.style, { display: 'block', left: r.x + 'px', top: r.y + 'px', width: r.width + 'px', height: r.height + 'px' });
+    const target = e => {
+      const under = document.elementsFromPoint(e.clientX, e.clientY).filter(x => x !== layer && x !== mark && !bar.contains(x));
+      if (step === 0) return under[0];
+      if (step === 1) return under.find(x => x.matches('input, textarea'));
+      return under.map(x => x.closest('button, input[type=submit], input[type=button], a')).find(Boolean);
+    };
+    const close = () => {
+      layer.remove(); mark.remove(); bar.remove();
+      removeEventListener('keydown', esc, true);
+      inSetup = false;
+    };
     const esc = e => e.key === 'Escape' && close();
+    const finish = async () => {
+      close();
+      await save({ ...picked, auto: true, paste: !!picked.button });
+      toast('Thiết lập xong.');
+      solve();
+    };
+    const next = () => { if (++step === 3) finish(); else show(); };
+
+    layer.onpointerdown = e => { start = { x: e.clientX, y: e.clientY }; dragged = null; layer.setPointerCapture(e.pointerId); };
+    layer.onpointermove = e => {
+      if (start && step === 0 && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6) {
+        dragged = new DOMRect(Math.min(start.x, e.clientX), Math.min(start.y, e.clientY), Math.abs(e.clientX - start.x), Math.abs(e.clientY - start.y));
+        return place(dragged);
+      }
+      const el = target(e);
+      if (el && el !== document.body && el !== document.documentElement) place(el.getBoundingClientRect());
+      else mark.style.display = 'none';
+    };
+    layer.onclick = e => {
+      start = null;
+      if (step === 0) {
+        const r = dragged;
+        dragged = null;
+        if (r && (r.width < 10 || r.height < 10)) return show('Khung quá nhỏ, chọn lại');
+        const el = r ? target({ clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }) : target(e);
+        const b = el?.getBoundingClientRect();
+        // Bấm nhầm vào vùng quá lớn (nền trang) thì không nhận
+        if (!b || (!r && (b.width > 500 || b.height > 200))) return show('Chưa trúng ảnh, bấm vào ảnh hoặc kéo khung');
+        picked.img = selectorOf(el);
+        picked.rect = r ? { x: (r.x - b.x) / b.width, y: (r.y - b.y) / b.height, w: r.width / b.width, h: r.height / b.height } : { x: 0, y: 0, w: 1, h: 1 };
+      } else {
+        const el = target(e);
+        if (!el) return show(step === 1 ? 'Chỗ đó không phải ô nhập, bấm lại' : 'Chỗ đó không phải nút, bấm lại');
+        picked[step === 1 ? 'input' : 'button'] = selectorOf(el);
+      }
+      next();
+    };
+    back.onclick = () => { step--; show(); };
+    skip.onclick = () => { delete picked.button; next(); };
+    cancel.onclick = close;
     addEventListener('keydown', esc, true);
-    return { o, box, close };
-  }
-
-  function pickRegion() {
-    const { o, box, close } = overlay('Kéo chuột khoanh vùng captcha, sát chữ');
-    let start, r;
-    o.onpointerdown = e => { start = [e.clientX, e.clientY]; o.setPointerCapture(e.pointerId); };
-    o.onpointermove = e => {
-      if (!start) return;
-      r = { x: Math.min(start[0], e.clientX), y: Math.min(start[1], e.clientY),
-            w: Math.abs(e.clientX - start[0]), h: Math.abs(e.clientY - start[1]) };
-      Object.assign(box.style, { display: 'block', left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
-    };
-    o.onpointerup = async () => {
-      close();
-      if (!r || r.w < 10 || r.h < 10) return toast('Khung quá nhỏ, chọn lại.');
-      const el = document.elementFromPoint(r.x + r.w / 2, r.y + r.h / 2);
-      const b = el.getBoundingClientRect();
-      // Lưu khung theo tỉ lệ so với phần tử, nên cuộn/zoom vẫn đúng
-      await save({ img: selectorOf(el), rect: { x: (r.x - b.x) / b.width, y: (r.y - b.y) / b.height, w: r.w / b.width, h: r.h / b.height } });
-      toast('Đã lưu khung captcha.');
-    };
-  }
-
-  function pickInput() {
-    const { o, close } = overlay('Bấm vào ô cần điền mã');
-    o.onclick = async e => {
-      close();
-      const el = document.elementsFromPoint(e.clientX, e.clientY).find(x => x.matches('input, textarea'));
-      if (!el) return toast('Chỗ đó không phải ô nhập.');
-      await save({ input: selectorOf(el) });
-      toast('Đã lưu ô điền.');
-    };
+    show();
   }
 
   async function grab(img, rect) {
@@ -118,18 +159,6 @@
     }
   }
 
-  function pickButton() {
-    const { o, close } = overlay('Bấm vào nút Tìm hóa đơn');
-    o.onclick = async e => {
-      close();
-      const el = document.elementsFromPoint(e.clientX, e.clientY)
-        .map(x => x.closest('button, input[type=submit], input[type=button], a')).find(Boolean);
-      if (!el) return toast('Chỗ đó không phải nút.');
-      await save({ button: selectorOf(el) });
-      toast('Đã lưu nút tìm.');
-    };
-  }
-
   // Dán mã vào một ô (không phải ô captcha) thì giải captcha rồi bấm nút tìm
   let submitting = false;
   document.addEventListener('paste', async e => {
@@ -150,11 +179,10 @@
     }
   }, true);
 
-  chrome.runtime.onMessage.addListener(msg => {
+  chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+    if (msg.type === 'ping') reply(true);
     if (msg.type === 'solve') solve();
-    if (msg.type === 'pickRegion') pickRegion();
-    if (msg.type === 'pickInput') pickInput();
-    if (msg.type === 'pickButton') pickButton();
+    if (msg.type === 'setup') setup();
   });
 
   // Tự giải khi mở trang và khi ảnh captcha đổi

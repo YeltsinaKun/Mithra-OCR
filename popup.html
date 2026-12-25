@@ -1,10 +1,36 @@
-<!doctype html><meta charset="utf-8">
-<style>body{width:230px;font:14px system-ui;margin:12px}button{display:block;width:100%;margin:6px 0;padding:8px;cursor:pointer}p{color:#666;font-size:12px}</style>
-<button data-type="pickRegion">1. Chọn khung captcha</button>
-<button data-type="pickInput">2. Chọn ô điền mã</button>
-<button data-type="pickButton">3. Chọn nút Tìm hóa đơn</button>
-<button data-type="solve">Giải ngay (Alt+Shift+C)</button>
-<label><input type="checkbox" id="auto"> Tự giải khi captcha đổi</label>
-<br><label><input type="checkbox" id="paste"> Dán mã là tự tìm</label>
-<p id="msg"></p>
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { width: 270px; margin: 0; padding: 14px; font: 14px system-ui, sans-serif; color: #222 }
+  [hidden] { display: none !important }
+  p { margin: 0 0 12px }
+  button { display: block; width: 100%; padding: 10px; border: 0; border-radius: 6px; cursor: pointer; font: inherit; background: #1a73e8; color: #fff }
+  .row { display: flex; justify-content: space-between; align-items: center; margin: 12px 0; cursor: pointer }
+  .row small { display: block; color: #666; font-size: 12px }
+  input { appearance: none; flex: none; width: 34px; height: 20px; margin: 0 0 0 10px; border-radius: 10px; background: #bbb; cursor: pointer; position: relative }
+  input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s }
+  input:checked { background: #1a73e8 }
+  input:checked::after { left: 16px }
+  input:disabled { opacity: .4; cursor: default }
+  #redo { background: none; color: #1a73e8; padding: 8px 0 0 }
+</style>
+
+<p id="blocked" hidden>Chưa dùng được ở trang này. Nếu đúng là trang tra cứu, nhấn F5 rồi mở lại.</p>
+
+<div id="empty" hidden>
+  <p>Chưa thiết lập cho trang này</p>
+  <button data-type="setup">Thiết lập (3 bước)</button>
+</div>
+
+<div id="ready" hidden>
+  <p><b>✓ Đã sẵn sàng</b></p>
+  <label class="row"><span>Tự giải captcha</span><input type="checkbox" id="auto"></label>
+  <label class="row">
+    <span>Dán mã là tự tìm<small id="hint">Dán mã vận đơn, tool tự điền captcha và bấm tìm</small></span>
+    <input type="checkbox" id="paste">
+  </label>
+  <button data-type="solve">Giải ngay (Alt+Shift+C)</button>
+  <button data-type="setup" id="redo">Thiết lập lại</button>
+</div>
+
 <script src="popup.js"></script>
