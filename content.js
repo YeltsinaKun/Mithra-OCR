@@ -1,6 +1,6 @@
 (() => {
   const KEY = 'site:' + location.origin;
-  const load = async () => (await chrome.storage.local.get(KEY))[KEY] || {};
+  const load = async () => chrome.runtime?.id ? (await chrome.storage.local.get(KEY))[KEY] || {} : {};
   const save = async patch => chrome.storage.local.set({ [KEY]: { ...(await load()), ...patch } });
   let running = null, again = false;
 
@@ -152,6 +152,7 @@
       // Gán qua setter gốc + phát sự kiện để Angular/React/jQuery nhận giá trị
       Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value').set.call(input, res.text);
       for (const type of ['input', 'change', 'keyup']) input.dispatchEvent(new Event(type, { bubbles: true }));
+      input.dataset.capFilled = res.text;   // để stats.js biết tool đã điền gì
       toast(`Đã điền: ${res.text}`);
       return true;
     } catch (e) {
@@ -169,6 +170,7 @@
     try {
       const cfg = await load();
       if (!cfg.paste || !cfg.button || !cfg.input || field.matches(cfg.input)) return;
+      await save({ delivery: selectorOf(field) });   // nhớ ô tra Delivery
       await new Promise(r => setTimeout(r, 200));   // chờ trang nhận nội dung vừa dán
       if (await solve()) {
         await new Promise(r => setTimeout(r, 200));
@@ -192,4 +194,21 @@
   };
   document.addEventListener('load', e => e.target instanceof HTMLImageElement && auto(e.target), true);
   auto();
+
+  // Mở từ Seshatflow: điền sẵn số Delivery lấy từ #delivery=
+  const wanted = location.hash.match(/^#delivery=(\d{10})$/)?.[1];
+  if (wanted) (async () => {
+    const { delivery } = await load();
+    if (!delivery) return toast('Hãy Ctrl+V một lần để extension nhớ ô tra cứu.', 6000);
+    for (let i = 0; i < 20; i++) {
+      const field = document.querySelector(delivery);
+      if (field) {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, wanted);
+        for (const type of ['input', 'change']) field.dispatchEvent(new Event(type, { bubbles: true }));
+        return toast(`Đã điền Delivery ${wanted}`);
+      }
+      await new Promise(r => setTimeout(r, 250));
+    }
+    toast('Không thấy ô tra cứu.', 6000);
+  })();
 })();
