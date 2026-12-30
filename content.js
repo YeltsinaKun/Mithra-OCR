@@ -195,20 +195,29 @@
   document.addEventListener('load', e => e.target instanceof HTMLImageElement && auto(e.target), true);
   auto();
 
-  // Mở từ Seshatflow: điền sẵn số Delivery lấy từ #delivery=
+  // Mở từ Seshatflow: điền số Delivery từ #delivery=, rồi tìm giống như khi dán tay
   const wanted = location.hash.match(/^#delivery=(\d{10})$/)?.[1];
   if (wanted) (async () => {
-    const { delivery } = await load();
-    if (!delivery) return toast('Hãy Ctrl+V một lần để extension nhớ ô tra cứu.', 6000);
-    for (let i = 0; i < 20; i++) {
-      const field = document.querySelector(delivery);
-      if (field) {
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const cfg = await load();
+    if (!cfg.delivery) return toast('Hãy Ctrl+V một lần để extension nhớ ô tra cứu.', 6000);
+    for (let i = 0; i < 40; i++) {
+      const field = document.querySelector(cfg.delivery);
+      const img = cfg.img && document.querySelector(cfg.img);
+      // chờ cả ô tra cứu lẫn ảnh captcha tải xong
+      if (field && img && img.complete !== false) {
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, wanted);
         for (const type of ['input', 'change']) field.dispatchEvent(new Event(type, { bubbles: true }));
-        return toast(`Đã điền Delivery ${wanted}`);
+        // bỏ #delivery để tải lại trang không tự tìm lần nữa
+        history.replaceState(history.state, '', location.pathname + location.search);
+        if (cfg.paste && cfg.button && await solve()) {
+          await wait(200);
+          document.querySelector(cfg.button)?.click();
+        }
+        return;
       }
-      await new Promise(r => setTimeout(r, 250));
+      await wait(250);
     }
-    toast('Không thấy ô tra cứu.', 6000);
+    toast('Không thấy ô tra cứu hoặc ảnh captcha.', 6000);
   })();
 })();
