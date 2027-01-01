@@ -1,0 +1,5 @@
+Gắn bộ icon Mithra OCR vào extension:
+1. Chép png/mithra-icon-16.png, -32, -48, -128 vào thư mục icons/ của extension.
+2. Trong manifest.json, khai báo "icons" (16, 32, 48, 128) và "action.default_icon" (16, 32) trỏ tới các file đó. Nếu là Manifest V2 thì dùng "browser_action".
+3. Nếu popup hoặc README cần logo ngang, dùng vector/mithra-banner-light.svg và mithra-banner-dark.svg theo giao diện sáng/tối.
+Không đổi phần nào khác của code.
