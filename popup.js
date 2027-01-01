@@ -1,4 +1,4 @@
-(async () => {
+window.popupPageReady = (async () => {
   const $ = id => document.getElementById(id);
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   let key;
@@ -7,7 +7,7 @@
     key = 'site:' + new URL(tab.url).origin;
   } catch {
     $('blocked').hidden = false;
-    return;
+    return false;
   }
   const read = async () => (await chrome.storage.local.get(key))[key] || {};
   const cfg = await read();
@@ -26,4 +26,5 @@
     await chrome.tabs.sendMessage(tab.id, { type: b.dataset.type });
     window.close();
   };
+  return true;
 })();
