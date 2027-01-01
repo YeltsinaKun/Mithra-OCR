@@ -4,13 +4,38 @@
   const save = async patch => chrome.storage.local.set({ [KEY]: { ...(await load()), ...patch } });
   let running = null, again = false;
 
+  // Ô góc dưới phải: dòng thông báo + 3 mã Delivery nhập gần nhất
+  const panel = document.createElement('div');
+  panel.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483644;pointer-events:none;display:none;min-width:190px;background:#222;color:#fff;padding:10px 14px;border-radius:8px;font:14px/1.6 sans-serif';
+  const status = document.createElement('div'), codes = document.createElement('div');
+  panel.append(status, codes);
+  document.body.append(panel);
+  let statusTimer;
+
+  async function draw() {
+    if (!chrome.runtime?.id) return;
+    const { recent = [], bbList = [] } = await chrome.storage.local.get(['recent', 'bbList']);
+    codes.replaceChildren(...recent.map(x => {
+      const row = document.createElement('div');
+      const done = bbList.some(b => b.code === x.code && b.status === 'đã tải');
+      row.textContent = `${x.code} · ${new Date(x.time).toLocaleTimeString('vi-VN')}${done ? ' ✓' : ''}`;
+      return row;
+    }));
+    panel.style.display = status.textContent || recent.length ? 'block' : 'none';
+  }
+  chrome.storage.onChanged.addListener(c => (c.recent || c.bbList) && draw());
+  draw();
+
+  async function remember(code) {
+    const { recent = [] } = await chrome.storage.local.get('recent');
+    await chrome.storage.local.set({ recent: [{ code, time: Date.now() }, ...recent.filter(x => x.code !== code)].slice(0, 3) });
+  }
+
   function toast(text, ms = 3000) {
-    document.getElementById('__cap_toast')?.remove();
-    const t = document.createElement('div');
-    t.id = '__cap_toast'; t.textContent = text;
-    t.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647;background:#222;color:#fff;padding:10px 14px;border-radius:8px;font:14px sans-serif';
-    document.body.append(t);
-    if (ms) setTimeout(() => t.remove(), ms);
+    clearTimeout(statusTimer);
+    status.textContent = text;
+    panel.style.display = 'block';
+    if (ms) statusTimer = setTimeout(() => { status.textContent = ''; draw(); }, ms);
   }
 
   function selectorOf(el) {
@@ -29,7 +54,9 @@
   function setup() {
     if (inSetup) return;
     inSetup = true;
-    document.getElementById('__cap_toast')?.remove();
+    clearTimeout(statusTimer);
+    status.textContent = '';
+    draw();
     const make = (tag, css, text = '') => {
       const el = document.createElement(tag);
       el.style.cssText = css; el.textContent = text;
@@ -169,6 +196,7 @@
       if (/^\d{10}$/.test(pasted)) {
         deliverySel = selectorOf(field);
         await save({ delivery: deliverySel });
+        await remember(pasted);
       }
       await new Promise(r => setTimeout(r, 200));   // chờ trang nhận nội dung vừa dán
       if (await solve()) {
@@ -230,6 +258,7 @@
         for (const type of ['input', 'change']) field.dispatchEvent(new Event(type, { bubbles: true }));
         // bỏ #delivery để tải lại trang không tự tìm lần nữa
         history.replaceState(history.state, '', location.pathname + location.search);
+        await remember(wanted);
         if (cfg.paste && cfg.button && await solve()) {
           await wait(200);
           document.querySelector(cfg.button)?.click();

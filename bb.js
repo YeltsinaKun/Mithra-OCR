@@ -12,7 +12,7 @@
     document.getElementById('__bb_note')?.remove();
     const t = document.createElement('div');
     t.id = '__bb_note'; t.textContent = text;
-    t.style.cssText = 'position:fixed;right:16px;bottom:64px;z-index:2147483647;background:#222;color:#fff;padding:10px 14px;border-radius:8px;font:14px sans-serif';
+    t.style.cssText = 'position:fixed;right:16px;bottom:150px;z-index:2147483647;background:#222;color:#fff;padding:10px 14px;border-radius:8px;font:14px sans-serif';
     document.body.append(t);
     setTimeout(() => t.remove(), ms);
   }
