@@ -1,4 +1,10 @@
 (() => {
+  if (!document.getElementById('__mithra_theme')) {
+    const theme = document.createElement('style');
+    theme.id = '__mithra_theme';
+    theme.textContent = ':root{--mithra-bg:#f9f6ee;--mithra-text:#211c19;--mithra-primary:#a4492b;--mithra-accent:#c4993c;--mithra-overlay:color-mix(in srgb,var(--mithra-text) 12%,transparent);--mithra-primary-soft:color-mix(in srgb,var(--mithra-primary) 12%,transparent);--mithra-shadow:color-mix(in srgb,var(--mithra-text) 30%,transparent)}';
+    document.head.append(theme);
+  }
   const KEY = 'site:' + location.origin;
   const load = async () => chrome.runtime?.id ? (await chrome.storage.local.get(KEY))[KEY] || {} : {};
   const save = async patch => chrome.storage.local.set({ [KEY]: { ...(await load()), ...patch } });
@@ -6,7 +12,7 @@
 
   // Ô góc dưới phải: dòng thông báo + 3 mã đã tải biên bản gần nhất
   const panel = document.createElement('div');
-  panel.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483644;pointer-events:none;display:none;min-width:190px;background:#222;color:#fff;padding:10px 14px;border-radius:8px;font:14px/1.6 sans-serif';
+  panel.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483644;pointer-events:none;display:none;min-width:190px;background:var(--mithra-text);color:var(--mithra-bg);padding:10px 14px;border-radius:8px;font:14px/1.6 sans-serif';
   const status = document.createElement('div'), codes = document.createElement('div');
   panel.append(status, codes);
   document.body.append(panel);
@@ -58,11 +64,11 @@
       el.style.cssText = css; el.textContent = text;
       return el;
     };
-    const layer = make('div', 'position:fixed;inset:0;z-index:2147483645;cursor:crosshair;background:rgba(0,0,0,.12);touch-action:none');
-    const mark = make('div', 'position:fixed;z-index:2147483646;pointer-events:none;display:none;border:2px solid #1a73e8;background:rgba(26,115,232,.12);border-radius:4px');
-    const bar = make('div', 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;display:flex;gap:10px;align-items:center;white-space:nowrap;background:#222;color:#fff;padding:10px 14px;border-radius:8px;font:14px sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3)');
+    const layer = make('div', 'position:fixed;inset:0;z-index:2147483645;cursor:crosshair;background:var(--mithra-overlay);touch-action:none');
+    const mark = make('div', 'position:fixed;z-index:2147483646;pointer-events:none;display:none;border:2px solid var(--mithra-primary);background:var(--mithra-primary-soft);border-radius:4px');
+    const bar = make('div', 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;display:flex;gap:10px;align-items:center;white-space:nowrap;background:var(--mithra-text);color:var(--mithra-bg);padding:10px 14px;border-radius:8px;font:14px sans-serif;box-shadow:0 4px 16px var(--mithra-shadow)');
     const label = make('span', '');
-    const button = text => make('button', 'all:unset;cursor:pointer;padding:4px 10px;border:1px solid #777;border-radius:5px', text);
+    const button = text => make('button', 'all:unset;cursor:pointer;padding:4px 10px;border:1px solid var(--mithra-accent);border-radius:5px', text);
     const back = button('Quay lại'), skip = button('Bỏ qua'), cancel = button('Hủy (Esc)');
     bar.append(label, back, skip, cancel);
     document.body.append(layer, mark, bar);

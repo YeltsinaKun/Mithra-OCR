@@ -1,5 +1,11 @@
 // Sau khi tìm hóa đơn: mở biên bản giao hàng, tải về, quay lại trang tra cứu
 (() => {
+  if (!document.getElementById('__mithra_theme')) {
+    const theme = document.createElement('style');
+    theme.id = '__mithra_theme';
+    theme.textContent = ':root{--mithra-bg:#f9f6ee;--mithra-text:#211c19;--mithra-primary:#a4492b;--mithra-accent:#c4993c;--mithra-overlay:color-mix(in srgb,var(--mithra-text) 12%,transparent);--mithra-primary-soft:color-mix(in srgb,var(--mithra-primary) 12%,transparent);--mithra-shadow:color-mix(in srgb,var(--mithra-text) 30%,transparent)}';
+    document.head.append(theme);
+  }
   const KEY = 'site:' + location.origin;
   // Việc đang làm được giữ ở nền, để tab biên bản mở mới cũng biết
   const send = msg => chrome.runtime.sendMessage(msg);
@@ -12,7 +18,7 @@
     document.getElementById('__bb_note')?.remove();
     const t = document.createElement('div');
     t.id = '__bb_note'; t.textContent = text;
-    t.style.cssText = 'position:fixed;right:16px;bottom:150px;z-index:2147483647;background:#222;color:#fff;padding:10px 14px;border-radius:8px;font:14px sans-serif';
+    t.style.cssText = 'position:fixed;right:16px;bottom:150px;z-index:2147483647;background:var(--mithra-text);color:var(--mithra-bg);padding:10px 14px;border-radius:8px;font:14px sans-serif';
     document.body.append(t);
     setTimeout(() => t.remove(), ms);
   }

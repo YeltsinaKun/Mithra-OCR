@@ -1,30 +1,45 @@
 <!doctype html>
 <meta charset="utf-8">
 <style>
-  body { width: 270px; margin: 0; padding: 14px; font: 14px system-ui, sans-serif; color: #222 }
+  :root {
+    --bg: #f9f6ee;
+    --text: #211c19;
+    --primary: #a4492b;
+    --accent: #c4993c;
+    --muted: #6b625d;
+    --track: #d6cec1;
+    --border: #e5dccd;
+    --success-bg: #e6f4ea;
+    --success-text: #137333;
+    --warning-bg: #fef0e1;
+    --warning-text: #b45309;
+    --error-text: #c5221f;
+  }
+  body { width: 270px; margin: 0; padding: 14px; font: 14px system-ui, sans-serif; color: var(--text); background: var(--bg) }
   [hidden] { display: none !important }
   p { margin: 0 0 12px }
   #blocked { padding-right: 28px }
-  button { display: block; width: 100%; padding: 10px; border: 0; border-radius: 6px; cursor: pointer; font: inherit; background: #1a73e8; color: #fff }
+  button { display: block; width: 100%; padding: 10px; border: 0; border-radius: 6px; cursor: pointer; font: inherit; background: var(--primary); color: var(--bg) }
   .row { display: flex; justify-content: space-between; align-items: center; margin: 12px 0; cursor: pointer }
-  .row small { display: block; color: #666; font-size: 12px }
-  input { appearance: none; flex: none; width: 34px; height: 20px; margin: 0 0 0 10px; border-radius: 10px; background: #bbb; cursor: pointer; position: relative }
-  input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s }
-  input:checked { background: #1a73e8 }
+  .row small { display: block; color: var(--muted); font-size: 12px }
+  input { appearance: none; flex: none; width: 34px; height: 20px; margin: 0 0 0 10px; border-radius: 10px; background: var(--track); cursor: pointer; position: relative }
+  input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--bg); transition: left .15s }
+  input:checked { background: var(--primary) }
   input:checked::after { left: 16px }
   input:disabled { opacity: .4; cursor: default }
-  #redo { background: none; color: #1a73e8; padding: 8px 0 0 }
+  #redo { background: none; color: var(--primary); padding: 8px 0 0 }
   .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; margin: 0 0 4px }
   .badge::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor }
-  .ok { background: #e6f4ea; color: #137333 }
-  .warn { background: #fef0e1; color: #b45309 }
+  .ok { background: var(--success-bg); color: var(--success-text) }
+  .warn { background: var(--warning-bg); color: var(--warning-text) }
   #empty .badge { margin-bottom: 12px }
-  #history { margin-top: 12px; border-top: 1px solid #e5e5e5; padding-top: 10px; font-size: 12px }
-  #history a { color: #1a73e8; cursor: pointer; display: block; width: fit-content; margin-top: 8px; font-size: 13px }
-  .err { color: #c5221f }
+  #history { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; font-size: 12px }
+  #history a { color: var(--primary); cursor: pointer; display: block; width: fit-content; margin-top: 8px; font-size: 13px }
+  .err { color: var(--error-text) }
+  #gear { color: var(--muted) }
 </style>
 
-<a id="gear" title="Lịch sử và thống kê" style="position:absolute;top:14px;right:14px;cursor:pointer;font-size:18px;color:#666">⚙</a>
+<a id="gear" title="Lịch sử và thống kê" style="position:absolute;top:14px;right:14px;cursor:pointer;font-size:18px">⚙</a>
 
 <p id="blocked" hidden>Chưa dùng được ở trang này. Nếu đúng là trang tra cứu, nhấn F5 rồi mở lại.</p>
 
