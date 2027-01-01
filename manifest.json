@@ -3,6 +3,12 @@
   "name": "Mithra OCR",
   "version": "3.1",
   "description": "Đọc captcha chữ bằng OCR ngay trên máy và điền vào ô đã chọn.",
+  "icons": {
+    "16": "icons/mithra-icon-16.png",
+    "32": "icons/mithra-icon-32.png",
+    "48": "icons/mithra-icon-48.png",
+    "128": "icons/mithra-icon-128.png"
+  },
   "permissions": [
     "storage",
     "offscreen",
@@ -29,7 +35,11 @@
     }
   ],
   "action": {
-    "default_popup": "popup.html"
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/mithra-icon-16.png",
+      "32": "icons/mithra-icon-32.png"
+    }
   },
   "commands": {
     "solve": {
