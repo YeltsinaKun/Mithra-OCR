@@ -111,22 +111,16 @@
     show();
   }
 
+  // Đọc thẳng từ thẻ ảnh, không chụp màn hình nên chạy được cả khi Chrome bị che
   async function grab(img, rect) {
-    if (img instanceof HTMLImageElement) {
-      try {
-        await img.decode();
-        const c = document.createElement('canvas');
-        c.width = img.naturalWidth; c.height = img.naturalHeight;
-        c.getContext('2d').drawImage(img, 0, 0);
-        // Khung tràn ra ngoài ảnh được tô trắng ở bước xử lý
-        return { image: c.toDataURL(), crop: rect };
-      } catch { /* ảnh khác nguồn: chuyển sang chụp màn hình */ }
-    }
-    document.getElementById('__cap_toast')?.remove();
-    img.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const b = img.getBoundingClientRect();
-    return { viewportWidth: innerWidth, crop: { x: b.x + rect.x * b.width, y: b.y + rect.y * b.height, w: rect.w * b.width, h: rect.h * b.height } };
+    const isCanvas = img instanceof HTMLCanvasElement;
+    if (!isCanvas && !(img instanceof HTMLImageElement)) throw new Error('khung captcha không phải ảnh, hãy thiết lập lại');
+    if (!isCanvas) await img.decode();
+    const c = document.createElement('canvas');
+    c.width = isCanvas ? img.width : img.naturalWidth;
+    c.height = isCanvas ? img.height : img.naturalHeight;
+    c.getContext('2d').drawImage(img, 0, 0);
+    return { image: c.toDataURL(), crop: rect };
   }
 
   // Trả về true nếu đã điền được mã
@@ -165,21 +159,47 @@
   document.addEventListener('paste', async e => {
     const field = e.target;
     if (!(field instanceof HTMLInputElement) || submitting) return;
-    if (!e.clipboardData.getData('text').trim()) return;
+    const pasted = e.clipboardData.getData('text').trim();
+    if (!pasted) return;
     submitting = true;
     try {
       const cfg = await load();
       if (!cfg.paste || !cfg.button || !cfg.input || field.matches(cfg.input)) return;
-      await save({ delivery: selectorOf(field) });   // nhớ ô tra Delivery
+      // Chỉ nhớ ô tra cứu khi dán đúng số Delivery (10 chữ số)
+      if (/^\d{10}$/.test(pasted)) {
+        deliverySel = selectorOf(field);
+        await save({ delivery: deliverySel });
+      }
       await new Promise(r => setTimeout(r, 200));   // chờ trang nhận nội dung vừa dán
       if (await solve()) {
         await new Promise(r => setTimeout(r, 200));
         document.querySelector(cfg.button)?.click();
+        setTimeout(focusDelivery, 800);   // sẵn sàng cho mã tiếp theo
       }
     } finally {
       submitting = false;
     }
   }, true);
+
+  // Giữ con trỏ ở ô mã vận đơn và bôi đen mã cũ, để Ctrl+V là đè luôn
+  let deliverySel, touched = false;
+  function focusDelivery() {
+    const field = deliverySel && !inSetup && document.querySelector(deliverySel);
+    if (!field) return;
+    field.focus({ preventScroll: true });
+    field.select();
+  }
+  addEventListener('focus', focusDelivery);   // quay lại từ Excel
+  for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => (touched = true), true);
+  load().then(cfg => {
+    deliverySel = cfg.delivery;
+    // trang tự đặt con trỏ vào ô khác sau khi tải, nên giành lại trong 3 giây đầu
+    let n = 0;
+    const timer = setInterval(() => {
+      if (touched || ++n > 15) return clearInterval(timer);
+      focusDelivery();
+    }, 200);
+  });
 
   chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     if (msg.type === 'ping') reply(true);
