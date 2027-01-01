@@ -3,6 +3,7 @@
   const openHistory = () => chrome.tabs.create({ url: 'history.html' });
   document.getElementById('gear').onclick = openHistory;
   const usable = await window.popupPageReady;
+  if (!usable) return;
   const { list } = await bbLoad();
   const box = document.getElementById('history');
   const add = (tag, text, cls = '') => {
@@ -11,11 +12,6 @@
     box.append(el);
     return el;
   };
-  if (!usable) {
-    add('a', 'Xem tất cả →').onclick = openHistory;
-    box.hidden = false;
-    return;
-  }
   const today = new Date().toDateString();
   const now = list.filter(x => new Date(x.time).toDateString() === today);
   const errors = now.filter(x => x.status === 'lỗi').length;
